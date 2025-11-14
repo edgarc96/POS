@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   // "admin" or "cajero"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales               Sale[]
+  inventoryAdjustments InventoryAdjustment[]
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  products  Product[]
+}
+
+model Product {
+  id            Int      @id @default(autoincrement())
+  barcode       String?  @unique
+  name          String
+  categoryId    Int
+  purchasePrice Float
+  salePrice     Float
+  taxRate       Float    @default(0.16) // 16% default tax
+  stockQuantity Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category              Category              @relation(fields: [categoryId], references: [id])
+  saleItems             SaleItem[]
+  inventoryAdjustments  InventoryAdjustment[]
+}
+
+model Sale {
+  id            Int      @id @default(autoincrement())
+  saleDate      DateTime @default(now())
+  subtotal      Float
+  tax           Float
+  total         Float
+  paymentMethod String   // "efectivo" or "tarjeta"
+  amountReceived Float?  // For cash payments
+  change        Float?   // For cash payments
+  userId        Int
+  createdAt     DateTime @default(now())
+
+  user      User       @relation(fields: [userId], references: [id])
+  saleItems SaleItem[]
+}
+
+model SaleItem {
+  id         Int   @id @default(autoincrement())
+  saleId     Int
+  productId  Int
+  quantity   Int
+  unitPrice  Float
+  lineTotal  Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model InventoryAdjustment {
+  id            Int      @id @default(autoincrement())
+  productId     Int
+  previousStock Int
+  newStock      Int
+  reason        String
+  userId        Int
+  createdAt     DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model StoreSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
